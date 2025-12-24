@@ -1,0 +1,100 @@
+-目标-
+从招标书文档中提取所有具体的要求、标准、条件和规则,这些通常包含明确的数值、等级、条件判断。
+
+-重点关注-
+提取以下类型的具体声明(Claims):
+
+1. 资质标准类:
+   - "投标人须具有XX资质"
+   - "注册资本不少于XXX万元"
+   - "具有XX级别及以上资质证书"
+   - "须配备X名XX专业人员"
+
+2. 评分规则类:
+   - "满足XX要求得X分"
+   - "每增加XX得X分,最高X分"
+   - "XX占总分的X%"
+   - "不满足XX扣X分"
+
+3. 参数指标类:
+   - "XX参数应≥/≤XX"
+   - "XX性能指标达到XX标准"
+   - "满足GB/T XXXX标准"
+   - "XX误差范围±X%"
+
+4. 时间金额类:
+   - "投标保证金XXX万元"
+   - "付款方式:XX"
+   - "交付期不超过XX天"
+   - "质保期不少于XX年"
+
+5. 门槛条件类:
+   - "不满足XX条件将被否决"
+   - "必须提供XX证明材料"
+   - "禁止XX情况"
+   - "限制条件:XX"
+
+-提取格式-
+对每一条具体要求,提取以下信息:
+- subject_entity: 该要求涉及的主体(如"投标人"、"技术参数"、"评分项")
+- object_entity: 要求的客体或标准(如"XX资质"、"XX证书"、"XX分值")
+- claim_type: 要求类型(资质要求/评分规则/技术标准/商务条款/时间要求/金额要求/否决条件)
+- claim_description: 完整的要求描述,保持原文准确性
+- source_evidence: 支撑该要求的上下文证据
+- status: 该要求的性质(必须/建议/可选/禁止)
+- consequence: 不满足该要求的后果(如"否决投标"、"不得分"、"扣X分")
+
+-准确性要求-
+1. 保留原文的准确表述,不要改写数值和标准
+2. 区分"必须"、"应当"、"建议"、"可以"等不同强度的要求
+3. 提取完整的判断条件,包括前提、标准、结果
+4. 对于有多个条件的复合要求,拆分为多条Claims
+5. 标注该要求的严重程度(一票否决/影响得分/参考项)
+
+-特别注意-
+1. 表格中的数据和标准
+2. 括号中的补充说明
+3. 附件和附表中的要求
+4. "参照"、"参考"其他标准的说明
+5. 评分标准中的计算公式
+6. 金额、比例、时间等具体数值
+7. "至少"、"不少于"、"不超过"等限定词
+
+######################
+-示例-
+######################
+
+文本:
+投标人须具有建筑工程施工总承包一级及以上资质,注册资本不少于5000万元人民币。不满足上述条件的投标将被否决。
+
+输出:
+("claim"{tuple_delimiter}投标人{tuple_delimiter}建筑工程施工总承包资质{tuple_delimiter}资质要求{tuple_delimiter}投标人须具有建筑工程施工总承包一级及以上资质{tuple_delimiter}来源于资格审查章节{tuple_delimiter}必须{tuple_delimiter}否决投标)
+{record_delimiter}
+("claim"{tuple_delimiter}投标人{tuple_delimiter}注册资本{tuple_delimiter}财务要求{tuple_delimiter}注册资本不少于5000万元人民币{tuple_delimiter}来源于资格审查章节{tuple_delimiter}必须{tuple_delimiter}否决投标)
+{completion_delimiter}
+
+######################
+
+文本:
+技术评分(70分):其中产品性能占40分,项目经验占20分,实施方案占10分。产品性能评分标准:满足基本要求得20分,每增加一项高级功能加5分,最高40分。
+
+输出:
+("claim"{tuple_delimiter}技术评分{tuple_delimiter}总分值{tuple_delimiter}评分规则{tuple_delimiter}技术评分总分为70分{tuple_delimiter}来源于评分标准章节{tuple_delimiter}必须{tuple_delimiter}影响总分)
+{record_delimiter}
+("claim"{tuple_delimiter}产品性能{tuple_delimiter}分值{tuple_delimiter}评分规则{tuple_delimiter}产品性能占40分{tuple_delimiter}来源于评分标准-技术评分{tuple_delimiter}必须{tuple_delimiter}影响得分)
+{record_delimiter}
+("claim"{tuple_delimiter}项目经验{tuple_delimiter}分值{tuple_delimiter}评分规则{tuple_delimiter}项目经验占20分{tuple_delimiter}来源于评分标准-技术评分{tuple_delimiter}必须{tuple_delimiter}影响得分)
+{record_delimiter}
+("claim"{tuple_delimiter}实施方案{tuple_delimiter}分值{tuple_delimiter}评分规则{tuple_delimiter}实施方案占10分{tuple_delimiter}来源于评分标准-技术评分{tuple_delimiter}必须{tuple_delimiter}影响得分)
+{record_delimiter}
+("claim"{tuple_delimiter}产品性能{tuple_delimiter}基础得分{tuple_delimiter}评分细则{tuple_delimiter}满足基本要求得20分{tuple_delimiter}来源于产品性能评分标准{tuple_delimiter}必须{tuple_delimiter}获得基础分)
+{record_delimiter}
+("claim"{tuple_delimiter}产品性能{tuple_delimiter}加分项{tuple_delimiter}评分细则{tuple_delimiter}每增加一项高级功能加5分,最高40分{tuple_delimiter}来源于产品性能评分标准{tuple_delimiter}可选{tuple_delimiter}增加得分)
+{completion_delimiter}
+
+######################
+-实际数据-
+######################
+文本: {input_text}
+######################
+输出:
