@@ -1,0 +1,168 @@
+### 招标书专用GraphRAG配置
+### 优化用于提取投标资质、评分标准、技术参数
+
+### LLM设置 ###
+models:
+  default_chat_model:
+    type: openai_chat
+    api_key: ${GRAPHRAG_API_KEY}
+    model: gpt-4-turbo-preview
+    model_supports_json: true
+    concurrent_requests: 5
+    async_mode: threaded
+    retry_strategy: native
+    max_retries: 5
+    tokens_per_minute: 150000
+    requests_per_minute: 500
+  
+  default_embedding_model:
+    type: openai_embedding
+    api_key: ${GRAPHRAG_API_KEY}
+    model: text-embedding-3-small
+    model_supports_json: true
+    concurrent_requests: 5
+    async_mode: threaded
+    retry_strategy: native
+    max_retries: 5
+    tokens_per_minute: 150000
+    requests_per_minute: 500
+
+### 输入设置 ###
+input:
+  storage:
+    type: file
+    base_dir: "input"
+  file_type: text
+  encoding: utf-8  # 确保支持中文
+
+# 分块设置 - 针对招标书优化
+chunks:
+  size: 1500          # 增加分块大小,保持完整的条款
+  overlap: 200        # 增加重叠,避免跨块信息丢失
+  group_by_columns: [id]
+
+### 输出设置 ###
+output:
+  type: file
+  base_dir: "output"
+    
+cache:
+  type: file
+  base_dir: "cache"
+
+reporting:
+  type: file
+  base_dir: "reports"
+
+vector_store:
+  default_vector_store:
+    type: lancedb
+    db_uri: lancedb
+    container_name: default
+    overwrite: true
+
+### 工作流设置 ###
+
+embed_text:
+  model_id: default_embedding_model
+  vector_store_id: default_vector_store
+
+# 图谱提取 - 核心配置
+extract_graph:
+  model_id: default_chat_model
+  prompt: "prompts/extract_tender_graph.txt"
+  # 招标书专用实体类型
+  entity_types: [
+    投标资质,
+    证书证照,
+    人员资质,
+    企业资质,
+    业绩要求,
+    财务要求,
+    评分维度,
+    评分项,
+    评分细则,
+    技术参数,
+    性能指标,
+    技术标准,
+    商务条款,
+    付款条件,
+    交付要求,
+    时间节点,
+    金额条款,
+    否决条款,
+    加分项,
+    必选项,
+    可选项,
+    验收标准,
+    质保要求,
+    服务要求
+  ]
+  max_gleanings: 2  # 多轮提取,减少遗漏
+
+summarize_descriptions:
+  model_id: default_chat_model
+  prompt: "prompts/summarize_descriptions.txt"
+  max_length: 500
+
+cluster_graph:
+  max_cluster_size: 10
+
+# Claims提取 - 捕获具体要求
+extract_claims:
+  enabled: true
+  model_id: default_chat_model
+  prompt: "prompts/extract_tender_claims.txt"
+  description: "招标书中的具体要求、标准值、门槛条件、评分规则、资质标准、技术参数指标"
+  max_gleanings: 2
+
+# 社区报告
+community_reports:
+  model_id: default_chat_model
+  graph_prompt: "prompts/community_report_graph.txt"
+  text_prompt: "prompts/community_report_text.txt"
+  max_length: 3000       # 增加长度以包含完整信息
+  max_input_length: 10000
+
+# 图嵌入(可选,用于可视化)
+embed_graph:
+  enabled: true
+
+# UMAP降维(可选,用于可视化)
+umap:
+  enabled: true
+
+# 快照导出 - 便于验证
+snapshots:
+  graphml: true     # 导出图谱用于可视化检查
+  embeddings: false
+
+### 查询设置 ###
+
+# Local Search - 精确查询
+local_search:
+  chat_model_id: default_chat_model
+  embedding_model_id: default_embedding_model
+  prompt: "prompts/local_search_system_prompt.txt"
+  max_tokens: 15000  # 增加token限制以获取更完整的信息
+
+# Global Search - 全局概览
+global_search:
+  chat_model_id: default_chat_model
+  map_prompt: "prompts/global_search_map_system_prompt.txt"
+  reduce_prompt: "prompts/global_search_reduce_system_prompt.txt"
+  knowledge_prompt: "prompts/global_search_knowledge_system_prompt.txt"
+  max_tokens: 15000
+
+# Drift Search - 探索式查询
+drift_search:
+  chat_model_id: default_chat_model
+  embedding_model_id: default_embedding_model
+  prompt: "prompts/drift_search_system_prompt.txt"
+  reduce_prompt: "prompts/drift_search_reduce_prompt.txt"
+
+# Basic Search - 快速查询
+basic_search:
+  chat_model_id: default_chat_model
+  embedding_model_id: default_embedding_model
+  prompt: "prompts/basic_search_system_prompt.txt"
